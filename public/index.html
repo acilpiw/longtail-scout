@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longtail Scout — Solana AI Research Agent</title>
+<style>
+body{font-family:system-ui;background:#0b0e14;color:#e6e9f0;margin:0;padding:24px}
+h1{margin:0 0 4px}.sub{color:#8b93a7;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:#141926;border:1px solid #232b40;border-radius:14px;padding:16px}
+.head{display:flex;align-items:center;gap:10px}.head img{width:32px;height:32px;border-radius:50%}
+.sym{color:#8b93a7;text-transform:uppercase;font-size:12px}
+.score{margin-left:auto;font-size:26px;font-weight:800}
+.verdict{font-size:11px;letter-spacing:1px;padding:3px 8px;border-radius:20px;background:#1d2740}
+.up{color:#3ddc97}.down{color:#ff6b6b}.brief{color:#aab3c5;font-size:13px;line-height:1.5}
+.bar{height:6px;background:#232b40;border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#9945ff,#14f195)}
+input,button{padding:10px 14px;border-radius:10px;border:1px solid #232b40;background:#141926;color:#e6e9f0}
+button{background:#9945ff;border:0;cursor:pointer;font-weight:700}
+#wallet{margin:18px 0;color:#aab3c5}
+</style></head><body>
+<h1>🔭 Longtail Scout</h1>
+<div class="sub">AI agent researching Solana long-tail tokens with live CoinGecko data. <span id="meta"></span></div>
+<div>
+<input id="addr" size="46" placeholder="Paste a Solana wallet to inspect holdings">
+<button onclick="checkWallet()">Inspect wallet</button>
+<div id="wallet"></div>
+</div>
+<div class="grid" id="grid">Scouting…</div>
+<script>
+async function load(){
+ const d=await (await fetch('/api/scout')).json();
+ document.getElementById('meta').textContent='Solana slot '+d.solanaSlot+' · '+new Date(d.generatedAt).toLocaleTimeString();
+ document.getElementById('grid').innerHTML=d.picks.map(p=>`
+ <div class="card">
+  <div class="head"><img src="${p.image}"><div><b>${p.name}</b> ${p.trending?'🔥':''}<div class="sym">${p.symbol} · rank #${p.rank??'—'}</div></div>
+  <div class="score">${p.score.total}</div></div>
+  <div class="bar"><i style="width:${p.score.total}%"></i></div>
+  <span class="verdict">${p.score.verdict}</span>
+  <span class="${p.change24h>=0?'up':'down'}"> ${p.change24h?.toFixed(1)}% 24h</span>
+  <p class="brief">${p.brief}</p>
+ </div>`).join('');
+}
+async function checkWallet(){
+ const a=document.getElementById('addr').value.trim();
+ const d=await (await fetch('/api/wallet?address='+encodeURIComponent(a))).json();
+ document.getElementById('wallet').textContent=d.error?d.error:
+  `SOL balance ${d.sol.toFixed(4)} · ${d.tokenAccounts} token accounts with balance (live Solana RPC)`;
+}
+load();setInterval(load,60000);
+</script></body></html>
